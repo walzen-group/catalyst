@@ -1,0 +1,10 @@
+{
+  "name": "catalyst-pi-agent",
+  "private": true,
+  "description": "Catalyst's pi extensions: agent guards, provider usage, and the status line footer",
+  "keywords": ["pi-package"],
+  "type": "module",
+  "pi": {
+    "extensions": ["./extensions"]
+  }
+}
