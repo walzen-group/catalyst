@@ -57,9 +57,11 @@ Event-driven with a heartbeat. Wait on each worker backgrounded
 (`catalyst-v2-multiplexer-agent-ops`). On a wake, `status` tells you what
 settled; then judge:
 
-**A settled read is not retirement.** Your own omp session parks between turns
-on the waits your harness armed; `c2d status` can read that as settled with no
-background shell, and an omp session between turns reads that way by design.
+**A settled read is not retirement.** Your own pi (or omp) session parks
+between turns on the waits your harness armed. In pi those waits run through
+`bash_background`, and the footer shows `· N shells ·` while they run, which
+`c2d status` reads as parked; an omp session between turns can read as settled
+with no background shell by design.
 Retirement is DECLARED in the hand-back, never inferred from a status read.
 'Idle turn + armed waits' can be either paused or dead; the only proof is a
 content-bearing response to a probe (new content, not a delivery receipt) or
@@ -67,7 +69,8 @@ the hand-back.
 
 Every worker-state read goes through herdr: `agent read` / `get` / `list`,
 `c2d status` / `steer`. Never read a raw session file on disk
-(`~/.omp/agent/sessions/*.jsonl`, `~/.claude` equivalents); no
+(`~/.pi/agent/sessions/`, `~/.omp/agent/sessions/*.jsonl`, `~/.claude`
+equivalents); no
 `tail`/`jq`/`wc`/`grep` on those paths.
 
 The harness `history://` URL is not a substitute: it serves only registered
@@ -133,9 +136,10 @@ via steer; the wake is a safety net), one hop down
      text carries the `A2A:` prefix.
    - **Frozen**: distinguish a hang from a slow gate and from a usage-limit park
      (a park resumes on its own, never restart it). A real hang: interrupt
-     (ESCAPE via `herdr agent send-keys`) to force a turn boundary: omp
-     delivers a queued corrective steer only at a turn boundary, so the
-     interrupt is what lands it. Then re-steer; restart is the next rung
+     (ESCAPE via `herdr agent send-keys`) to force a turn boundary: pi
+     delivers a queued corrective steer only once the running tool calls
+     finish, and omp only at a turn boundary, so the interrupt is what lands
+     it. Then re-steer; restart is the next rung
      when interrupt plus steer fails, or when context is poisoned.
 2. **Settled idle/blocked**: read last output to see why, then poke, `steer`, or
    escalate. Always a poke or handoff, never another silent wait.
@@ -196,7 +200,7 @@ Once every worker is done:
    retrieve on its next wake. This file is a last resort, never the primary
    channel.
 5. **A held hand-back is a hold, not a failure to work around.** The
-   orchestrator's omp session is the user's own input surface; when the user
+   orchestrator's pi session is the user's own input surface; when the user
    is typing, `c2d handback` refuses the delivery with the live draft as
    specimen (incident `2026-08-03-steer-composer-interference.md`). On a
    refusal: the payload file at `.cortex/reports/handbacks/<cycle>.json` is

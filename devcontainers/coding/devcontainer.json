@@ -1,5 +1,5 @@
-// Agent sandbox template: Claude Code plus omp (Oh My Pi), both driven from the
-// container terminal. Symlink this dir into a project as .devcontainer/ (ln -s
+// Agent sandbox template: Claude Code plus pi (and omp, Oh My Pi, while it stays), all
+// driven from the container terminal. Symlink this dir into a project as .devcontainer/ (ln -s
 // ~/nix/catalyst/devcontainers/coding .devcontainer) and adjust the marked sections; copying
 // is no longer required. See docs/concepts/devcontainer.md.
 {
@@ -81,6 +81,10 @@
     // plugins, caches, logs; one volume shared by all projects. catalyst/omp/agent
     // seeds the config via omp-sync.sh; see post-create.sh and the four binds below.
     "source=omp-config-shared,target=/home/vscode/.omp,type=volume",
+    // pi state: whole agent dir (settings, logins in auth.json, sessions, installed
+    // packages); one volume shared by all projects. catalyst/pi/agent seeds the config
+    // via pi-sync.sh; see post-create.sh and the pi bind below.
+    "source=pi-config-shared,target=/home/vscode/.pi,type=volume",
     // gh auth (hosts.yml, the token): shared across projects, a GitHub login is not
     // project-specific. Mounted at gh's default config dir, so no env var is needed
     // and `gh auth login` persists across rebuilds. Root-owned on first run;
@@ -116,6 +120,12 @@
     "source=${localEnv:CATALYST_REPO}/omp/agent/models.yml,target=/home/vscode/nix/catalyst/omp/agent/models.yml,type=bind",
     "source=${localEnv:CATALYST_REPO}/omp/agent/keybindings.yml,target=/home/vscode/nix/catalyst/omp/agent/keybindings.yml,type=bind",
     "source=${localEnv:CATALYST_REPO}/omp/agent/extensions,target=/home/vscode/nix/catalyst/omp/agent/extensions,type=bind",
+    // pi config template, the whole catalyst/pi/agent dir: it holds only tracked files
+    // (host pi state lives in ~/.pi), so nothing private rides along. settings.json loads
+    // the extensions from here in place as a local package; pi-sync.sh copies the three
+    // JSON files into the ~/.pi volume. Read-write so `pi-sync.sh pull` and an extension
+    // edit made inside the container land in the repo. See docs/devcontainer.md.
+    "source=${localEnv:CATALYST_REPO}/pi/agent,target=/home/vscode/nix/catalyst/pi/agent,type=bind",
     // Catalyst kit state (incidents, memory, plans) at a fixed path, so every project
     // container reaches the same store no matter which workspace it serves. Sits at
     // ~/nix/catalyst/.cortex, the submodule's own location, so the path means one thing

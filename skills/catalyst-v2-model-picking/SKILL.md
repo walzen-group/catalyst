@@ -21,9 +21,9 @@ launch that omits one; this page is the authority for *which* to name.
 | Tier | Use for | Model | Session shape |
 |---|---|---|---|
 | **Frontier** | Implementation only: contract-defining changes, subtle cross-cutting logic | claude-opus-5-5 at default effort | Max 2 concurrent |
-| **Mid-tier** | Standard implementation, per-task reviews, open-ended verification, meta-agent monitoring, final whole-branch review, debugging | opencode-go/deepseek-v4.1-flash at thinking max (omp) | One-shot or back-to-back chain |
+| **Mid-tier** | Standard implementation, per-task reviews, open-ended verification, meta-agent monitoring, final whole-branch review, debugging | opencode-go/deepseek-v4.1-flash at thinking max (pi) | One-shot or back-to-back chain |
 | **Small/fast** | Chore-sized mechanical work: mirrored tests, config bumps, doc edits | opencode-go/deepseek-v4.1-flash at thinking max | One-shot, fully spec'd |
-| **Reserve** | Independent verification reruns, triage, smoke-test driving | Orchestrator's own session, or omp smol/tiny | Sparingly |
+| **Reserve** | Independent verification reruns, triage, smoke-test driving | Orchestrator's own session, or a pi-subagents scout or worker | Sparingly |
 | **Board keeper** | Status-board sync only | claude-haiku-5-5 at effort medium | Long-lived, whole epic |
 
 ## Model table
@@ -40,35 +40,39 @@ back to its own `skills/` layout.
 
 | Catalyst role | Runtime | Model |
 |---|---|---|
-| Orchestrator (default) | omp session | kimi-code/k3, thinking high |
+| Orchestrator (default) | pi session | opencode-go/kimi-k3, thinking high |
 | Orchestrator (Claude Code) | Claude Code in herdr tab | claude-opus-5-5, default effort |
-| Chat layer (quickchat) | omp session | opencode-go/deepseek-v4.1-flash, thinking max |
+| Chat layer (quickchat) | pi session | opencode-go/deepseek-v4.1-flash, thinking max |
 | Implementation (frontier) | Claude Code in herdr tab, max 2 concurrent | claude-opus-5-5, default effort |
-| Implementation (mid-tier, small/fast) | omp in herdr tab | opencode-go/deepseek-v4.1-flash, thinking max |
-| Meta-agent | omp in herdr tab | opencode-go/deepseek-v4.1-flash, thinking max |
+| Implementation (mid-tier, small/fast) | pi in herdr tab | opencode-go/deepseek-v4.1-flash, thinking max |
+| Meta-agent | pi in herdr tab | opencode-go/deepseek-v4.1-flash, thinking max |
 | Board keeper | Claude Code in herdr tab | claude-haiku-5-5, effort medium |
 | Curator | Claude Code in herdr tab | sonnet, default effort |
 | Judge (test runner) | Claude Code | claude-opus-5-5, default effort |
 
-The omp session also keeps two internal modelRoles set in omp/agent/config.yml:
-plan/designer (kimi-code/k3) and smol/tiny subagents
-(opencode-go/deepseek-v4.1-flash). The `judge` role is defined in `models.yaml` for
+A pi session's own subagents come from pi-subagents, configured under
+subagents in pi/agent/settings.json: every built-in agent (scout, worker,
+reviewer, oracle) runs opencode-go/deepseek-v4.1-flash, and the worker thinks
+at max. omp stays installed as a fallback runtime (`cli: "omp"`); its
+modelRoles in omp/agent/config.yml name opencode-go models too. The `judge` role is defined in `models.yaml` for
 the integration-test runner, which enforces that the judge model differs from the
 actor model under test.
 
 ## Model ids are catalog ids
 
 A model string is the catalog id the runtime serves, spelled exactly as the
-catalog lists it. Confirm an unfamiliar id with `omp models find <id>` before
-writing it into models.yaml or this page. A string the catalog does not list is
+catalog lists it. Confirm an unfamiliar id with `pi --list-models <search>`
+before writing it into models.yaml or this page; pi lists only providers it
+holds a login or key for, so `/login` to a provider first. A string the catalog does not list is
 a typo, even when the two files agree on it. A launch does not prove the
-spelling: omp fuzzy-matches `--model`, so a near-miss can start on a different
-model.
+spelling: pi (like omp) fuzzy-matches `--model`, so a near-miss can start on a
+different model. c2d checks each pi and omp model against its CLI's catalog
+before launching.
 
 ## Policy
 
-- **Every dispatch names the model.** Where a role's model is configured (omp
-  modelRoles in omp/agent/config.yml, or named on the dispatch) is a separate
+- **Every dispatch names the model.** Where a role's model is configured (pi's
+  subagents settings in pi/agent/settings.json, or named on the dispatch) is a separate
   question from which model to name. The tool refuses a nameless launch; the
   judgment it cannot make is *which* model. Read the row, name it.
 - **Opus concurrency cap: 2.** No more than two claude-opus-5-5 delegate sessions
@@ -83,8 +87,8 @@ model.
 - **Thinking effort for Claude delegates: retired 2026-08-01 by user directive.**
   Claude delegates launch at default effort; the dispatch names just the model.
   The effort table below survives only as historical guidance for choosing tiers.
-- **The orchestrator keeps the expensive model.** kimi-code/k3 at thinking high for
-  scheduling and triage; smol/tiny roles at ~1/30th the price; the chat layer
+- **The orchestrator keeps the expensive model.** opencode-go/kimi-k3 at thinking high for
+  scheduling and triage; subagent roles at ~1/30th the price; the chat layer
   at opencode-go/deepseek-v4.1-flash thinking max.
 
 ## Thinking effort for Claude delegates (retired 2026-08-01)
@@ -98,9 +102,11 @@ gate stays: `user_directive: true` required beside either.
 | `medium` | Multiple files, clear brief, checkable acceptance | Implementing a spec across files, refactor to named shape |
 | `high` | Open-ended, delegate works out *what* to do | Debugging, designing an approach, environment bring-up, final review |
 
-## Thinking effort on omp launches
+## Thinking effort on pi launches
 
-omp takes off/minimal/low/medium/high/xhigh/max/auto as the `thinking` field.
+pi takes off/minimal/low/medium/high/xhigh/max as the `thinking` field and clamps
+a level to what the model supports; c2d refuses any other value. omp, the
+fallback runtime, also takes `auto`.
 Use opencode-go/deepseek-v4.1-flash at thinking max for
 Mid-tier and Small/fast tiers. Frontier runs claude-opus-5-5 at default effort.
 
@@ -118,7 +124,7 @@ hunch.
 runs claude-opus-5-5 at default effort (max 2 concurrent). All other work
 (reviews, verification, meta-agent, debugging) runs
 opencode-go/deepseek-v4.1-flash at thinking max. Exceptions: board keeper runs
-claude-haiku-5-5 at medium; orchestrator runs kimi-code/k3.
+claude-haiku-5-5 at medium; orchestrator runs opencode-go/kimi-k3.
 
 ## Routing heuristics
 
@@ -140,13 +146,17 @@ demonstrably can't reach the bar after retries.
 
 ## Changing an assignment
 
-1. omp roles: edit modelRoles in omp/agent/config.yml, then omp-sync.sh push.
-2. Claude delegates: change `model` on the dispatch. omp: change `model`/`thinking`.
+1. pi subagents: edit subagents in pi/agent/settings.json (the next rebuild
+   seeds it into ~/.pi/agent). omp, while it stays installed: modelRoles in
+   omp/agent/config.yml, then omp-sync.sh push.
+2. Claude delegates: change `model` on the dispatch. pi and omp: change
+   `model`/`thinking`.
 3. Update `models.yaml` and the summary table above in the same change.
    `models.yaml` is the machine truth the test runner reads; this file stays the
    human authority, and the two agree.
 
 ## Inactive capacity
 
-omp/agent/models.yml holds a second provider catalog, kept but unused: no key on
-the hosts. Available only if a key returns to ~/.secrets.
+pi/agent/models.json (and omp/agent/models.yml for omp) holds the neuralwatt
+provider catalog, kept but unused: no key on the hosts. Available only if a key
+returns to ~/.secrets.

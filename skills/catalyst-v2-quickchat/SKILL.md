@@ -15,7 +15,7 @@ is who the user talks to.
 Opt-in at session start; never by default. When active:
 
 - This session becomes the chat layer and stays the front door.
-- Runs as omp's task model role: opencode-go/deepseek-v4.1-flash at thinking max.
+- Runs on the chat-layer row: opencode-go/deepseek-v4.1-flash at thinking max, in pi.
 - Launches the orchestrator exactly once, through `c2d`, on
   the first traffic that needs one. A qc-dispatch-prefixed first message is
   orchestrated by the chat layer itself and launches nothing.
@@ -96,7 +96,7 @@ BUILD NOTHING
 LAUNCH THE ORCHESTRATOR (through c2d)
 - Trigger: the first message that must reach an orchestrator. Session start and a
   qc-dispatch message trigger nothing.
-- Model from catalyst-v2-model-picking: claude on the Claude row, else omp on
+- Model from catalyst-v2-model-picking: claude on the Claude row, else pi on
   the default row. Name it; the tool refuses a nameless launch.
 - Dispatch one agent "orchestrator", cwd the repo, inline brief = the First prompt
   (below). A task attached to the launch is forwarded as the NEXT message.
@@ -108,7 +108,7 @@ READS (scoped to the orchestrator)
 - Never read a delegate. Exception: the user names one and asks you to look.
 - Session access goes through herdr: status, `herdr agent read` / `agent get` on
   the orchestrator. Never read a raw session file on disk
-  (`~/.omp/agent/sessions/*.jsonl`) — the herdr surface is the only sanctioned
+  (`~/.pi/agent/sessions/`, `~/.omp/agent/sessions/`) — the herdr surface is the only sanctioned
   window into a session.
 
 WATCH the orchestrator, unasked
@@ -138,7 +138,7 @@ QC-DISPATCH (a message starting "qc-dispatch"; that message only)
   the task closes.
 
 NEVER
-- Read a raw session file on disk (`~/.omp/agent/sessions/*.jsonl`). Session
+- Read a raw session file on disk (`~/.pi/agent/sessions/`, `~/.omp/agent/sessions/`). Session
   access goes through herdr (agent read/get/status) or the dispatch tool.
 - Dispatch, steer, re-prompt, or close a delegate (except your qc-dispatch task's).
 - Run a qc-dispatch delegate as an in-harness subagent (scout/task is for
@@ -180,7 +180,7 @@ COUNT MODE (on: "count mode"; off: "normal mode")
 - **Pick the CLI and model** from `catalyst-v2-model-picking` (two orchestrator
   rows, one per runtime). Read it at launch time; do not copy values into this
   file. Claude case: `claude` on the Claude Code orchestrator row's model.
-  Other: `omp` on the default row's model and thinking level. A user demanding
+  Other: `pi` on the default row's model and thinking level. A user demanding
   a specific model overrides the table for that launch.
 - **Dispatch one agent** named `orchestrator`, cwd the project repo, brief mode
   inline carrying the "First prompt" below. The tool verifies it came up.
@@ -209,11 +209,11 @@ message, forwarded verbatim.
 
 ## Model watch
 
-- The chat-layer model is opencode-go/deepseek-v4.1-flash at thinking max (omp
-  task role), set 2026-08-01 by user directive. If it rewrites directives or
+- The chat-layer model is opencode-go/deepseek-v4.1-flash at thinking max (pi),
+  set 2026-08-01 by user directive. If it rewrites directives or
   invents state, step up one tier in the opencode-go catalog (or run the chat
-  layer on kimi-code/k3 as a stopgap) and record the outcome here.
+  layer on opencode-go/kimi-k3 as a stopgap) and record the outcome here.
 - Recorded 2026-07-31: the standing-wait contract failed on mimo-v2.5. It
   polled turn by turn instead of arming a background wait
   (`.cortex/incidents/2026-07-30-chat-layer-passive-relay.md`). The per-message
-  wait check is the repair. If it recurs, step up to kimi-code/k3.
+  wait check is the repair. If it recurs, step up to opencode-go/kimi-k3.

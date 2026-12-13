@@ -130,11 +130,13 @@ export function requireCortexDoc(path) {
  * Every refusal rule that needs the world outside the input document. All
  * failures are collected; the caller sees the whole list, not the first one.
  * Model and effort/thinking namedness are schema rules and are not re-asserted.
- * `catalog` is the optional omp model catalog from models.mjs; without it, or
- * when loading failed, model ids are not checked (two-argument behavior).
+ * `catalogs` maps a CLI (omp, pi) to its model catalog from models.mjs;
+ * `catalog` alone is read as omp's. A CLI without a loaded catalog keeps its
+ * model ids unchecked.
  * @returns {{ok: boolean, failures: string[]}}
  */
-export function preflight(input, roster, { catalog } = {}) {
+export function preflight(input, roster, { catalog, catalogs = {} } = {}) {
+  const catalogFor = (cli) => catalogs[cli] ?? (cli === 'omp' ? catalog : undefined);
   const failures = [];
   const live = rosterNames(roster);
   const seen = new Map();
@@ -179,17 +181,19 @@ export function preflight(input, roster, { catalog } = {}) {
       }
     }
 
-    // omp fuzzy-matches --model, so a launch proves presence, not spelling. The
-    // catalog is machine truth: an omp model must appear as a full
+    // omp and pi both fuzzy-match --model, so a launch proves presence, not
+    // spelling. The catalog is machine truth: a model must appear as a full
     // `provider/id` selector. Providers the catalog does not list are skipped
-    // so extension providers (kimi-code and the like) stay launchable, and an
-    // unavailable catalog leaves every model unchecked.
-    if (catalog?.ok && agent.cli === 'omp' && typeof agent.model === 'string') {
+    // so extension providers (kimi-code and the like) and pi providers without
+    // credentials stay launchable, and an unavailable catalog leaves every
+    // model unchecked.
+    const modelCatalog = catalogFor(agent.cli);
+    if (modelCatalog?.ok && typeof agent.model === 'string') {
       const provider = agent.model.split('/')[0];
-      if (catalog.providers.has(provider) && !catalog.selectors.has(agent.model)) {
-        const nearest = nearestSelector(agent.model, catalog.selectors);
+      if (modelCatalog.providers.has(provider) && !modelCatalog.selectors.has(agent.model)) {
+        const nearest = nearestSelector(agent.model, modelCatalog.selectors);
         const hint = nearest === null ? '' : `; nearest: ${nearest}`;
-        failures.push(`${path}model: "${agent.model}" is not in the omp catalog${hint}`);
+        failures.push(`${path}model: "${agent.model}" is not in the ${agent.cli} catalog${hint}`);
       }
     }
 

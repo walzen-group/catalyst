@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { modelTail, validateDispatchInput } from './schema.mjs';
 import { styleArgs } from './launch.mjs';
 import { preflight, requireCortexDoc } from './preflight.mjs';
-import { loadCatalog } from './models.mjs';
+import { CATALOG_CLIS, loadCatalog } from './models.mjs';
 import { fetchRoster, herdrRun, parseReply } from './herdr.mjs';
 import { runDispatch as runDispatchPlan } from './dispatch.mjs';
 import { steerAgent } from './steer.mjs';
@@ -192,12 +192,14 @@ async function runDispatch(args, io) {
     return failed(out, [`roster: ${detail}`]);
   }
 
-  // Machine truth for model ids, read once per dispatch and only when an omp
-  // agent rides the call; a missing omp binary leaves the catalog unchecked.
-  const catalog = schema.value.agents.some((agent) => agent.cli === 'omp')
-    ? loadCatalog()
-    : undefined;
-  const gate = preflight(schema.value, roster, { catalog });
+  // Machine truth for model ids, read once per dispatch for each CLI with a
+  // catalog (omp, pi) that an agent on the call uses; a missing binary leaves
+  // that CLI's models unchecked.
+  const catalogs = {};
+  for (const cli of CATALOG_CLIS) {
+    if (schema.value.agents.some((agent) => agent.cli === cli)) catalogs[cli] = loadCatalog({ cli });
+  }
+  const gate = preflight(schema.value, roster, { catalogs });
   if (!gate.ok) return failed(out, gate.failures);
 
   if (dryRun) {

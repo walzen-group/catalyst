@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 
 import { herdrRun, parseReply } from './herdr.mjs';
 import { collapse, findDelivery, hasSession, recordDelivery } from './ledger.mjs';
-import { ompComposerText, probeGhostText, readComposerSettled, readOmpComposerSettled, readVisibleSettled, waitForComposer } from './screens.mjs';
+import { ompComposerText, piComposerText, probeGhostText, readComposerSettled, readOmpComposerSettled, readPiComposerSettled, readVisibleSettled, waitForComposer } from './screens.mjs';
 import { numericEnv, sleep } from './timing.mjs';
 
 export const MAX_ENTER_ATTEMPTS = 3;
@@ -99,7 +99,9 @@ function tailSpecimen(screen) {
 }
 // opencode/omp renders a parked paste as a chip, e.g. "[Paste #1, +107 lines]"
 // (comma before the count), worded unlike Claude Code's "[Pasted text #1 +43
-// lines]". Anywhere on the visible screen, since omp draws no composer block the
+// lines]". pi draws "[paste #1 +62 lines]" in its editor (captured live
+// 2026-12-04, pi 1.7.0), which the same case-blind, comma-optional pattern
+// matches. Anywhere on the visible screen, since omp draws no composer block the
 // tool can isolate. The comma and the spacing are both tolerated.
 const OMP_PASTE_CHIP = /\[Paste #\d+,?\s*\+\d+ lines?\]/i;
 // omp 18.1.4 (update installed 2026-09-02) changed the parked-paste render for
@@ -317,17 +319,19 @@ export function deliver({ name, cli, session, text, verb = 'dispatch', mandateMo
         status: 'failed',
         attempts: 0,
         text,
-        reason: `the omp screen could not be read before the send: ${error.message}`,
+        reason: `the ${cli} screen could not be read before the send: ${error.message}`,
         herdr: error.toJSON?.() ?? null,
       };
     }
-    const draft = ompComposerText(screen);
+    // pi draws its editor between two rules with no prompt marker; omp and
+    // every other CLI keep the omp reader.
+    const draft = cli === 'pi' ? piComposerText(screen) : ompComposerText(screen);
     if (draft === null) {
       return {
         status: 'failed',
         attempts: 0,
         text,
-        reason: 'could not locate the omp composer bar; the agent may be on a dialog',
+        reason: `could not locate the ${cli} composer; the agent may be on a dialog`,
         specimen: tailSpecimen(screen),
       };
     }
@@ -337,13 +341,13 @@ export function deliver({ name, cli, session, text, verb = 'dispatch', mandateMo
       // Reading it as input held every fresh omp launch. Same probe as claude:
       // a backspace that leaves the line unchanged proves it is a rendering.
       // A cell does not type into a composer it cannot read.
-      const hint = ghostComposer(name, draft, env, options, readOmpComposerSettled);
+      const hint = ghostComposer(name, draft, env, options, cli === 'pi' ? readPiComposerSettled : readOmpComposerSettled);
       if (!hint.ghost) {
         return {
           status: 'refused',
           attempts: 0,
           text,
-          reason: `the omp composer already held live input before anything was sent${hint.note}`,
+          reason: `the ${cli} composer already held live input before anything was sent${hint.note}`,
           specimen: collapse(draft),
         };
       }
@@ -363,7 +367,7 @@ export function deliver({ name, cli, session, text, verb = 'dispatch', mandateMo
     if (!STALL_CODES.has(code)) {
       return { status: 'failed', attempts: 1, text, reason: 'herdr agent prompt failed', herdr: transcript(run) };
     }
-    return recoverOmpPark({ name, session, text, verb, env, options, run });
+    return recoverOmpPark({ name, cli, session, text, verb, env, options, run });
   }
 
   // The pre-send read waits for the composer; every read after it does not,
@@ -527,7 +531,7 @@ function confirmOmpWorking(name, options, env) {
  * `CATALYST_DISPATCH_SESSION_PROOF_MS` and
  * `CATALYST_DISPATCH_SESSION_PROOF_INTERVAL_MS`.
  */
-function recoverOmpPark({ name, session, text, verb, env, options, run }) {
+function recoverOmpPark({ name, cli = 'omp', session, text, verb, env, options, run }) {
   const backoff = numericEnv(env, 'CATALYST_DISPATCH_ENTER_BACKOFF_MS', DEFAULT_ENTER_BACKOFF_MS);
   const maxAttempts = numericEnv(env, 'CATALYST_DISPATCH_OMP_ENTER_ATTEMPTS', MAX_ENTER_ATTEMPTS);
   const proofWindow = numericEnv(env, 'CATALYST_DISPATCH_SESSION_PROOF_MS', SESSION_PROOF_WINDOW_MS);
@@ -545,7 +549,7 @@ function recoverOmpPark({ name, session, text, verb, env, options, run }) {
         status: 'failed',
         attempts,
         text,
-        reason: `the omp screen could not be read after "${code}": ${error.message}`,
+        reason: `the ${cli} screen could not be read after "${code}": ${error.message}`,
         herdr: error.toJSON?.() ?? transcript(run),
       };
     }
@@ -557,7 +561,7 @@ function recoverOmpPark({ name, session, text, verb, env, options, run }) {
           status: 'failed',
           attempts,
           text,
-          reason: `the omp paste parked and was never consumed after ${maxAttempts} Enter attempts`,
+          reason: `the ${cli} paste parked and was never consumed after ${maxAttempts} Enter attempts`,
           specimen: collapse(screen).slice(0, 2000),
         };
       }
@@ -568,7 +572,7 @@ function recoverOmpPark({ name, session, text, verb, env, options, run }) {
           status: 'failed',
           attempts,
           text,
-          reason: 'herdr agent send-keys enter failed while releasing the parked omp paste',
+          reason: `herdr agent send-keys enter failed while releasing the parked ${cli} paste`,
           herdr: transcript(enter),
         };
       }
@@ -610,7 +614,7 @@ function recoverOmpPark({ name, session, text, verb, env, options, run }) {
           status: 'failed',
           attempts,
           text,
-          reason: `the omp prompt stalled, no parked-paste chip appeared on screen, and the session showed no submitted text within the ${proofWindow} ms proof window, so it is reported as an honest parked failure`,
+          reason: `the ${cli} prompt stalled, no parked-paste chip appeared on screen, and the session showed no submitted text within the ${proofWindow} ms proof window, so it is reported as an honest parked failure`,
           herdr: transcript(run),
           specimen: collapse(screen).slice(0, 2000),
         };
@@ -630,7 +634,7 @@ function recoverOmpPark({ name, session, text, verb, env, options, run }) {
       status: 'failed',
       attempts,
       text,
-      reason: 'the omp paste chip cleared but the agent never reached working, so the paste was not submitted',
+      reason: `the ${cli} paste chip cleared but the agent never reached working, so the paste was not submitted`,
       specimen: collapse(screen).slice(0, 2000),
     };
   }

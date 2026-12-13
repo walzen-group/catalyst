@@ -9,20 +9,24 @@ and a host bootstrap.
 The kit is self-contained. It plugs into a host two ways: a one-shot bootstrap script
 on a plain host, or declarative integration when consumed as a git submodule inside a
 nix flake. Both routes end the same way, with the skills discoverable by Claude, the
-tools on PATH, and omphu sourced in the shell.
+tools on PATH, and omphu and pihu sourced in the shell.
 
-Catalyst currently drives two agent harnesses: the `claude` CLI and omp. A dispatch
-targets one of them per agent; other harnesses are not supported yet.
+Catalyst drives three agent harnesses: the `claude` CLI, pi (the default for every
+non-Claude role) and omp (kept as a fallback). A dispatch targets one of them per agent;
+other harnesses are not supported yet. pi's base config and catalyst extensions live in
+`pi/agent/`, a local pi package.
 
 ## What lands where
 
 | Piece | Target | Purpose |
 |-------|--------|---------|
 | `skills/*` | `~/.claude/skills/` | Claude discovers each skill directory |
+| `skills/*` | `~/.agents/skills/` | pi discovers each skill directory |
 | `c2d` | `~/.local/bin/c2d` | Dispatch: launch, re-prompt, health-check a wave |
 | `c2m` | `~/.local/bin/c2m` | Curator: memory-curation passes |
 | `c2r` | `~/.local/bin/c2r` | Save and resume an effort's front-line sessions |
 | `devcontainers/coding/omphu.zsh` | sourced in shell rc | omphu wraps omp with the humanizer output style |
+| `devcontainers/coding/pihu.zsh` | sourced in shell rc | pihu wraps pi the same way |
 
 ## Prerequisites
 
@@ -31,6 +35,7 @@ targets one of them per agent; other harnesses are not supported yet.
 | git | Cloning, submodule use | Required |
 | Node.js 18+ | `c2d`, `c2m` | ESM CLIs; they use only Node built-ins, so `npm install` is not required to run them |
 | Claude Code (`claude`) | The agents themselves | Skills load from `~/.claude/skills/` |
+| pi | pi-driven roles, pihu wrapper | `npm install -g @earendil-works/pi-coding-agent` (Homebrew: `pi-coding-agent`). pihu is a silent noop where pi is absent |
 | omp | omphu wrapper | Optional. omphu is a silent noop where omp is absent |
 | herdr | Multiplexer-driven dispatch | Optional. Without it, `c2d` falls back to built-in subagents. Available when `HERDR_ENV=1` or the `herdr` binary is on PATH |
 
@@ -78,9 +83,10 @@ nix integration has to arrange, however it chooses to:
 | Outcome | What it means |
 |---------|---------------|
 | Skills discoverable by Claude | `skills/*` reachable under `~/.claude/skills` |
+| Skills discoverable by pi | `skills/*` reachable under `~/.agents/skills` |
 | Skills discoverable by omp | `skills/` added to omp's `customDirectories` |
 | Tools on PATH | the dirs holding `c2d`, `c2m`, `c2r` (`skills/catalyst-v2-{dispatch,curator,session-save-resume}`) on PATH |
-| omphu sourced | `devcontainers/coding/omphu.zsh` sourced at shell start, guarded so it is a noop without omp |
+| omphu and pihu sourced | `devcontainers/coding/{omphu,pihu}.zsh` sourced at shell start, each a noop without its CLI |
 | Humanizer output style present | `~/.claude/output-styles/humanizer.md` exists for omphu to append; the nix side owns this file |
 | Address for the checkout | `CATALYST_REPO` exported at the submodule path, so the devcontainer and tools resolve catalyst without a hardcoded mount path |
 

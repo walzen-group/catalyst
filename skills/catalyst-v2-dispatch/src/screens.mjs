@@ -178,6 +178,40 @@ export function readOmpComposerSettled(name, options = {}) {
   return { raw, composer: ompComposerText(raw) };
 }
 
+// pi draws its footer (model, path and usage lines, plus one line of extension
+// statuses) under the editor; anything taller below the closing rule is not the
+// live editor (captured live 2026-12-04, pi 1.7.0 with the catalyst footer).
+const PI_BELOW_EDITOR_MAX = 4;
+
+/**
+ * The pi composer text: the lines between the last two full-width rules, with
+ * at most the footer below them. pi draws no prompt marker, so an empty editor
+ * is one blank line between the rules, a draft is its text, and a parked paste
+ * is a "[paste #N +M lines]" chip. A turn in flight writes its spinner into
+ * the top rule ("── ⠹ Working ───"), which the border shape accepts as a title
+ * segment. Null when that shape is not on screen.
+ * @returns {string|null} the editor's inner text, lines joined by "\n"
+ */
+export function piComposerText(screen) {
+  const lines = String(screen ?? '').split('\n');
+  const rules = [];
+  lines.forEach((line, index) => {
+    if (isComposerBorder(line)) rules.push(index);
+  });
+  if (rules.length < 2) return null;
+  const top = rules[rules.length - 2];
+  const bottom = rules[rules.length - 1];
+  const below = lines.slice(bottom + 1).filter((line) => line.trim() !== '');
+  if (below.length > PI_BELOW_EDITOR_MAX) return null;
+  return lines.slice(top + 1, bottom).join('\n');
+}
+
+/** The pi composer, settled, in the `{raw, composer}` shape the ghost probe reads. */
+export function readPiComposerSettled(name, options = {}) {
+  const raw = readVisibleSettled(name, options);
+  return { raw, composer: piComposerText(raw) };
+}
+
 /**
  * The lines a CLI draws live rather than scrolls: the turn footer directly
  * above the composer, and the status lines below it. A capture holds the whole

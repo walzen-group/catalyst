@@ -189,7 +189,7 @@ export function prescribeWake({ name, timeoutMs, status, dispatchId = null, env 
   } else if (settled) {
     instruction = `${name} had already settled when this call returned; read it now. If it is going back to work, run \`${command}\` as a background job of YOUR harness before ending the turn.`;
   } else {
-    instruction = `${name} is live and UNWATCHED until you run \`${command}\` as a background job of YOUR harness (Claude Code: run_in_background: true). This tool cannot wake you: a wait it spawned would be orphaned and its exit would reach nobody.`;
+    instruction = `${name} is live and UNWATCHED until you run \`${command}\` as a background job of YOUR harness (Claude Code: run_in_background: true; pi: the bash_background tool). This tool cannot wake you: a wait it spawned would be orphaned and its exit would reach nobody.`;
   }
 
   return {

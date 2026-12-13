@@ -9,7 +9,7 @@ set -euo pipefail
 # The chown recurses into each volume because earlier templates' bind mounts could leave
 # root-owned leftovers nested inside. -xdev skips nested read-only binds, chown -h avoids
 # following symlinks, and ! -user makes repeat creates walk the tree without writing.
-for _vol in "$HOME/.claude" "$HOME/.omp" "$HOME/.config/gh"; do
+for _vol in "$HOME/.claude" "$HOME/.omp" "$HOME/.pi" "$HOME/.config/gh"; do
   [ -d "$_vol" ] || continue
   sudo find "$_vol" -xdev ! -user "$(id -u)" -exec chown -h "$(id -u):$(id -g)" {} + 2>/dev/null || true
 done
@@ -18,14 +18,16 @@ bash /opt/devcontainer/omp-sync.sh adopt \
   || echo "omp-sync: adopt failed; run 'bash /opt/devcontainer/omp-sync.sh adopt' inside the container"
 bash /opt/devcontainer/omp-sync.sh seed \
   || echo "omp-sync: seed failed; run 'bash /opt/devcontainer/omp-sync.sh seed' inside the container"
+bash /opt/devcontainer/pi-sync.sh seed \
+  || echo "pi-sync: seed failed; run 'bash /opt/devcontainer/pi-sync.sh seed' inside the container"
 bash /opt/devcontainer/claude-sync.sh seed \
   || echo "claude-sync: seed failed; run 'bash /opt/devcontainer/claude-sync.sh seed' inside the container"
 
-# The skills, .cortex, and omp config binds all land under ~/nix/catalyst, mirroring the
+# The skills, .cortex, omp and pi config binds all land under ~/nix/catalyst, mirroring the
 # host layout so a path is written once and reads the same in both places. Docker creates
 # the dirs above each bind as root; chown them (not the binds themselves, which are host
 # files) so the container user owns its own ~/nix tree.
-for _p in "$HOME/nix" "$HOME/nix/catalyst" "$HOME/nix/catalyst/omp" "$HOME/nix/catalyst/omp/agent"; do
+for _p in "$HOME/nix" "$HOME/nix/catalyst" "$HOME/nix/catalyst/omp" "$HOME/nix/catalyst/omp/agent" "$HOME/nix/catalyst/pi"; do
   [ -d "$_p" ] && [ ! -O "$_p" ] && sudo chown "$(id -u):$(id -g)" "$_p"
 done
 
@@ -37,6 +39,15 @@ sudo chown "$(id -u):$(id -g)" "$HOME/.claude/skills"
 if [ -d "$_skills" ]; then
   for s in "$_skills"/*; do
     [ -e "$s" ] && ln -sfn "$s" "$HOME/.claude/skills/$(basename "$s")"
+  done
+fi
+
+# pi reads skills from ~/.agents/skills, not ~/.claude/skills: link each shared skill there
+# too, as the nix hosts do (antigravity-cli.nix). HOME is rebuilt each create, so this reruns.
+mkdir -p "$HOME/.agents/skills"
+if [ -d "$_skills" ]; then
+  for s in "$_skills"/*; do
+    [ -e "$s" ] && ln -sfn "$s" "$HOME/.agents/skills/$(basename "$s")"
   done
 fi
 
@@ -76,6 +87,30 @@ _omp_lock="$HOME/.omp/.post-create.lock"
       || echo "herdr: omp integration install failed; run 'herdr integration install omp' inside the container"
   fi
 ) 9>"$_omp_lock"
+
+# pi comes from npm, which the node feature brings after the image build, so it installs
+# here, into the feature's global prefix; `pi update` upgrades it in place. Its packages
+# from settings.json install on pi's first start; context-mode is added here because only
+# the container runs it (pi-sync.sh keeps it out of the repo copy). Same lock pattern as
+# omp, on the ~/.pi volume.
+_pi_lock="$HOME/.pi/.post-create.lock"
+mkdir -p "$HOME/.pi" 2>/dev/null || sudo install -d -o "$(id -u)" -g "$(id -g)" "$HOME/.pi"
+: >>"$_pi_lock" 2>/dev/null || sudo install -o "$(id -u)" -g "$(id -g)" -m 644 /dev/null "$_pi_lock"
+(
+  flock -w 600 9 || true
+  if ! command -v pi >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
+    timeout 300 npm install -g @earendil-works/pi-coding-agent \
+      || echo "pi: install failed; run 'npm install -g @earendil-works/pi-coding-agent' inside the container"
+  fi
+  if command -v pi >/dev/null 2>&1; then
+    timeout 300 pi install npm:context-mode \
+      || echo "pi: context-mode install failed; run 'pi install npm:context-mode' inside the container"
+    if command -v herdr >/dev/null 2>&1; then
+      timeout 120 herdr integration install pi \
+        || echo "herdr: pi integration install failed; run 'herdr integration install pi' inside the container"
+    fi
+  fi
+) 9>"$_pi_lock"
 
 # ~/.gitconfig lives in ephemeral HOME, so set identity each create.
 git config --global user.name "Spiritreader"
@@ -120,8 +155,10 @@ EOF
 # omp is the real binary. The function body is one shared snippet (omphu.zsh, at
 # /opt/devcontainer in the container), which the flake's zsh init also sources on the
 # nix host, so the two never drift. Silent noop when omp is absent.
+# pihu is the same for pi (pihu.zsh).
 for _rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
   cat /opt/devcontainer/omphu.zsh >>"$_rc"
+  cat /opt/devcontainer/pihu.zsh >>"$_rc"
 done
 
 # An earlier template's bind mount could leave a root-owned empty dir at this path,

@@ -29,7 +29,7 @@ function refusal(command) {
 export default function (pi) {
 	pi.on("tool_call", (event, ctx) => {
 		if (process.platform !== "darwin") return undefined;
-		if (event?.toolName !== "bash") return undefined;
+		if (event?.toolName !== "bash" && event?.toolName !== "bash_background") return undefined;
 		const command = typeof event.input?.command === "string" ? event.input.command : "";
 		const reason = command ? refusal(command) : null;
 		if (reason) {

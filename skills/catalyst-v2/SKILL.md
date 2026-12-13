@@ -192,8 +192,8 @@ subagent facility. This applies to every catalyst role.
 
 Session access goes through herdr the same way, for every role. Agent state
 reads are `herdr agent read` / `get` / `list` or `c2d status`
-/ `steer`; never a raw session file on disk (`~/.omp/agent/sessions/*.jsonl` or
-`~/.claude` equivalents), no `tail`/`jq`/`wc`/`grep` on those paths. The herdr
+/ `steer`; never a raw session file on disk (`~/.pi/agent/sessions/`,
+`~/.omp/agent/sessions/*.jsonl` or `~/.claude` equivalents), no `tail`/`jq`/`wc`/`grep` on those paths. The herdr
 surface is the only sanctioned window into a session.
 
 The harness `history://` internal URL is not that window: it serves only
@@ -216,7 +216,7 @@ subagents instead of herdr:
    "subagent", "spin up an agent") is never an opt-out.
 2. Herdr is genuinely absent (`HERDR_ENV=1` unset and `herdr` not on PATH).
 
-A user constraint on the delegate CLI ("Claude only, no omp") selects what runs
+A user constraint on the delegate CLI ("Claude only, no pi") selects what runs
 *inside* tabs; it does not disable herdr. When genuinely absent or opted out,
 built-in subagents substitute and the dispatch report says why.
 

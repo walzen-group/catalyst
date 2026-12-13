@@ -29,12 +29,14 @@ RUN usermod -s /usr/bin/zsh vscode
 RUN printf '.DS_Store\n' >/etc/gitignore_global \
  && git config --system core.excludesFile /etc/gitignore_global
 
-# Bun + omp (the second coding agent), installed as vscode so the omp binary lands in
+# Bun + omp (the fallback coding agent), installed as vscode so the omp binary lands in
 # /home/vscode/.bun, not shadowed by the ~/.omp volume mounted at runtime. Symlinked
 # into /usr/local/bin so every shell, docker exec/OrbStack attach (root) and plugin
 # hooks resolve them by absolute path: context-mode writes "/usr/local/bin/bun" into
 # its hooks.json, run with a bare /bin/sh that never sees ~/.bun/bin. omp PLUGINS are
 # not baked; they live in the ~/.omp volume, installed by post-create.sh.
+# pi, the default coding agent, installs from npm in post-create.sh: npm arrives with the
+# node feature, which layers on after this image.
 USER vscode
 ENV BUN_INSTALL=/home/vscode/.bun
 ENV PATH=${BUN_INSTALL}/bin:${PATH}

@@ -8,6 +8,29 @@
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const SEP = "  ";
+
+// Segment colors as pi theme tokens (dark.json lists them), so the footer follows the
+// theme chosen in /settings. Gauges (usage, context) shade from success to error.
+const COLOR = {
+	pi: "accent",
+	model: "syntaxVariable",
+	path: "mdLink",
+	branch: "syntaxString",
+	label: "dim",
+	cacheHit: "syntaxFunction", // 40 to 80 percent; above is success, below muted
+	tokenIn: "mdLink",
+	tokenOut: "success",
+	tokenRate: "syntaxVariable",
+	cacheRead: "muted",
+	cost: "thinkingXhigh",
+	timeSpent: "accent",
+	time: "muted",
+};
+
+// Used percent: success below 50, syntaxString to 80, warning to the limit, error past it.
+const gauge = (pct, limit = 100) =>
+	pct >= limit ? "error" : pct >= 80 ? "warning" : pct >= 50 ? "syntaxString" : "success";
+
 const PATH_MAX = 50;
 const GIT_REFRESH_MS = 15_000;
 const CLOCK_TICK_MS = 30_000;
@@ -156,11 +179,11 @@ export default function footer(pi) {
 			};
 
 			const seg = {
-				pi: () => theme.fg("accent", "π"),
+				pi: () => theme.bold(theme.fg(COLOR.pi, "π")),
 				model: () => {
 					const model = ctx.model;
 					if (!model) return theme.fg("dim", "no model");
-					let text = theme.fg("text", model.id);
+					let text = theme.bold(theme.fg(COLOR.model, model.id));
 					if (model.reasoning) {
 						const level = pi.getThinkingLevel() || "off";
 						const token = `thinking${level[0].toUpperCase()}${level.slice(1)}`;
@@ -168,11 +191,11 @@ export default function footer(pi) {
 					}
 					return text;
 				},
-				path: () => theme.fg("muted", abbreviatePath(ctx.cwd)),
+				path: () => theme.fg(COLOR.path, abbreviatePath(ctx.cwd)),
 				git: () => {
 					const branch = footerData.getGitBranch();
 					if (!branch) return "";
-					let text = theme.fg("accent", ` ${branch}`);
+					let text = theme.fg(COLOR.branch, ` ${branch}`);
 					if (git?.staged) text += theme.fg("success", ` +${git.staged}`);
 					if (git?.unstaged) text += theme.fg("warning", ` ~${git.unstaged}`);
 					if (git?.untracked) text += theme.fg("dim", ` ?${git.untracked}`);
@@ -183,38 +206,39 @@ export default function footer(pi) {
 					if (usage.text) return theme.fg("muted", usage.text);
 					return usage.windows
 						.map((w) => {
-							const color = w.pct >= 100 ? "error" : w.pct >= 80 ? "warning" : "muted";
+							const color = gauge(w.pct);
 							const reset = w.resetAt && w.resetAt > Date.now() ? ` ${fmtDuration(w.resetAt - Date.now())}` : "";
-							return theme.fg("dim", `${w.label} `) + theme.fg(color, `${Math.round(w.pct)}%`) + theme.fg("dim", reset);
+							return theme.fg(COLOR.label, `${w.label} `) + theme.fg(color, `${Math.round(w.pct)}%`) + theme.fg(COLOR.label, reset);
 						})
 						.join(theme.fg("dim", " · "));
 				},
 				cacheHit: () => {
-					const { totals, cacheHit } = stats();
-					if (cacheHit === undefined || !(totals.cacheRead || totals.cacheWrite)) return "";
-					return theme.fg("dim", `⚡${cacheHit.toFixed(0)}%`);
+					const { cacheHit } = stats();
+					if (cacheHit === undefined) return "";
+					const color = cacheHit >= 80 ? "success" : cacheHit >= 40 ? COLOR.cacheHit : "muted";
+					return theme.fg(color, `⚡${cacheHit.toFixed(0)}%`);
 				},
-				tokenIn: () => (stats().totals.input ? theme.fg("dim", `↑${fmtTokens(stats().totals.input)}`) : ""),
-				tokenOut: () => (stats().totals.output ? theme.fg("dim", `↓${fmtTokens(stats().totals.output)}`) : ""),
-				tokenRate: () => (rate ? theme.fg("dim", `${Math.round(rate)} tok/s`) : ""),
-				cacheRead: () => (stats().totals.cacheRead ? theme.fg("dim", `R${fmtTokens(stats().totals.cacheRead)}`) : ""),
-				cost: () => (stats().totals.cost ? theme.fg("dim", `$${stats().totals.cost.toFixed(3)}`) : ""),
+				tokenIn: () => (stats().totals.input ? theme.fg(COLOR.tokenIn, `↑${fmtTokens(stats().totals.input)}`) : ""),
+				tokenOut: () => (stats().totals.output ? theme.fg(COLOR.tokenOut, `↓${fmtTokens(stats().totals.output)}`) : ""),
+				tokenRate: () => (rate ? theme.fg(COLOR.tokenRate, `${Math.round(rate)}`) + theme.fg(COLOR.label, " tok/s") : ""),
+				cacheRead: () => (stats().totals.cacheRead ? theme.fg(COLOR.cacheRead, `R${fmtTokens(stats().totals.cacheRead)}`) : ""),
+				cost: () => (stats().totals.cost ? theme.fg(COLOR.cost, `$${stats().totals.cost.toFixed(3)}`) : ""),
 				contextPct: () => {
 					const usageNow = ctx.getContextUsage();
 					const window = usageNow?.contextWindow ?? ctx.model?.contextWindow ?? 0;
 					if (!window) return "";
 					const pct = usageNow?.percent;
 					const text = `${pct == null ? "?" : pct.toFixed(1)}%/${fmtTokens(window)}`;
-					const color = pct > 90 ? "error" : pct > 70 ? "warning" : "dim";
+					const color = pct == null ? "dim" : gauge(pct, 90);
 					return theme.fg(color, text);
 				},
 				timeSpent: () => {
 					const ms = agentMs + (agentStartedAt ? Date.now() - agentStartedAt : 0);
-					return ms ? theme.fg("dim", `⏱ ${fmtDuration(ms)}`) : "";
+					return ms ? theme.fg(COLOR.timeSpent, `⏱ ${fmtDuration(ms)}`) : "";
 				},
 				time: () => {
 					const now = new Date();
-					return theme.fg("dim", `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+					return theme.fg(COLOR.time, `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
 				},
 			};
 

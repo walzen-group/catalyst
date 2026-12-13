@@ -4,8 +4,8 @@
 # map of key: value scalar pairs, # line comments. No anchors, lists, or multiline.
 roles:
   orchestrator-default:
-    runtime: omp
-    model: kimi-code/k3
+    runtime: pi
+    model: opencode-go/kimi-k3
     thinking: high
     when: default orchestrator session, scheduling and triage
   orchestrator-claude-code:
@@ -14,7 +14,7 @@ roles:
     effort: default
     when: when the orchestrator runs as Claude Code in a herdr tab
   chat-layer:
-    runtime: omp
+    runtime: pi
     model: opencode-go/deepseek-v4.1-flash
     thinking: max
     when: cheap front door at session start
@@ -24,12 +24,12 @@ roles:
     effort: default
     when: contract-defining implementation only, max 2 concurrent
   implementation-mid:
-    runtime: omp
+    runtime: pi
     model: opencode-go/deepseek-v4.1-flash
     thinking: max
     when: standard implementation, reviews, debugging, chore-sized mechanical work
   meta-agent:
-    runtime: omp
+    runtime: pi
     model: opencode-go/deepseek-v4.1-flash
     thinking: max
     when: monitoring and verification cycles

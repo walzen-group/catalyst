@@ -161,7 +161,7 @@ test('an omp delivery with no readable composer bar fails honestly, nothing sent
   });
 
   assert.equal(out.status, 'failed');
-  assert.match(out.reason, /could not locate the omp composer bar/);
+  assert.match(out.reason, /could not locate the omp composer/);
   assert.equal(r.calls('agent prompt').length, 0, 'a bar-less screen is never sent blind');
 });
 
@@ -685,7 +685,7 @@ test('an unlocated omp composer reports the specimen from the tail of the captur
   });
 
   assert.equal(out.status, 'failed');
-  assert.match(out.reason, /could not locate the omp composer bar/);
+  assert.match(out.reason, /could not locate the omp composer/);
   assert.ok(out.specimen.includes('the omp composer bar is missing at the tail'));
   assert.ok(!out.specimen.includes('historical output'));
 });

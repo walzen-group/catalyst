@@ -37,6 +37,8 @@ const C2D = resolveDispatchPath('c2d');
 test('runtimeToCli maps models.yaml runtimes to c2d cli values', () => {
   assert.equal(runtimeToCli('claude-code'), 'claude');
   assert.equal(runtimeToCli('omp'), 'omp');
+  assert.equal(runtimeToCli('pi'), 'pi');
+  assert.deepEqual(capabilityFor({ runtime: 'pi', model: 'm/x', thinking: 'max' }), { cli: 'pi', thinking: 'max' });
 });
 
 test('capabilityFor uses thinking for omp and omits a claude default effort', () => {

@@ -50,7 +50,7 @@ herdr_json() {
 }
 
 # Locate an agent's transcript from the agent_session herdr reports.
-# omp reports kind "path" (the file itself); claude reports kind "id".
+# omp and pi report kind "path" (the file itself); claude reports kind "id".
 transcript_path() { # kind value cwd
   local kind=$1 value=$2 cwd=$3 slug direct
   case "$kind" in
@@ -70,7 +70,7 @@ transcript_path() { # kind value cwd
 }
 
 # Read the model and thinking level the session actually ran on, from its own
-# transcript. Both runtimes record every change, so the last one is current.
+# transcript. Every runtime records each change, so the last one is current.
 model_json() { # cli transcript
   local cli=$1 file=$2 model="" think="" source="unavailable"
   if [ -n "$file" ] && [ -f "$file" ]; then
@@ -79,6 +79,10 @@ model_json() { # cli transcript
         model=$( { jq -r 'select(.type=="model_change") | .model' "$file" 2>/dev/null || true; } | tail -1)
         think=$( { jq -r 'select(.type=="thinking_level_change") | .thinkingLevel' "$file" 2>/dev/null || true; } | tail -1)
         source="omp-transcript" ;;
+      pi)
+        model=$( { jq -r 'select(.type=="model_change") | "\(.provider)/\(.modelId)"' "$file" 2>/dev/null || true; } | tail -1)
+        think=$( { jq -r 'select(.type=="thinking_level_change") | .thinkingLevel' "$file" 2>/dev/null || true; } | tail -1)
+        source="pi-transcript" ;;
       claude)
         model=$( { jq -r 'select(.message.model? != null) | .message.model' "$file" 2>/dev/null || true; } | tail -1)
         think=$( { jq -r 'select(.message.model? != null) | (.effort // empty)' "$file" 2>/dev/null || true; } | tail -1)

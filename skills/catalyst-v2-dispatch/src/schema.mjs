@@ -30,6 +30,9 @@ const BRIEF_KEYS = new Set(['mode', 'spec_path', 'text']);
 
 const BASE_EFFORTS = ['low', 'medium', 'high'];
 const GATED_EFFORTS = ['xhigh', 'max'];
+// pi's --thinking levels (`pi --help`); pi clamps a level to what the model
+// supports, so a valid level always launches.
+const PI_THINKING = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const BRIEF_MODES = ['spec_pointer', 'inline'];
 const ON_FAILURE = ['abort', 'continue'];
 // Dispatch delivery either injects the pinned catalyst mandate ahead of the
@@ -167,9 +170,12 @@ function validateAgent(agent, index, errors) {
   if (cli === 'claude') {
     // Effort is optional for claude: omitted means the CLI's built-in default.
     if (hasThinking) errors.push(`${path}thinking: forbidden for cli "claude"`);
-  } else if (cli === 'omp') {
-    if (!hasThinking) errors.push(`${path}thinking: required for cli "omp"`);
-    if (hasEffort) errors.push(`${path}effort: forbidden for cli "omp"`);
+  } else if (cli === 'omp' || cli === 'pi') {
+    if (!hasThinking) errors.push(`${path}thinking: required for cli "${cli}"`);
+    if (hasEffort) errors.push(`${path}effort: forbidden for cli "${cli}"`);
+    if (cli === 'pi' && thinking && !PI_THINKING.includes(thinking)) {
+      errors.push(`${path}thinking: must be one of ${PI_THINKING.join(', ')} for cli "pi"`);
+    }
   } else if (cli) {
     if (hasEffort && hasThinking) {
       errors.push(`${path}effort: name either effort or thinking for cli "${cli}", not both`);

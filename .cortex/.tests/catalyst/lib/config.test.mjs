@@ -33,7 +33,7 @@ function withoutEnv(fn) {
 
 // The eight roles the real models.yaml declares, with their model strings.
 const EXPECTED_ROLES = {
-  'orchestrator-default': 'kimi-code/k3',
+  'orchestrator-default': 'opencode-go/kimi-k3',
   'orchestrator-claude-code': 'claude-opus-5-5',
   'chat-layer': 'opencode-go/deepseek-v4.1-flash',
   'implementation-frontier': 'claude-opus-5-5',
@@ -169,7 +169,9 @@ test('migration coverage: every pre-migration role migrated with its model strin
   // "Implementation delegates" split into frontier/mid; "Small/fast (omp)" folds
   // into implementation-mid (identical model + thinking).
   const preMigration = {
-    'Orchestrator (default)': ['orchestrator-default', 'kimi-code/k3'],
+    // Same Kimi K3 model, served through opencode-go since the Kimi Code
+    // subscription ended (2026-12-04).
+    'Orchestrator (default)': ['orchestrator-default', 'opencode-go/kimi-k3'],
     'Orchestrator (Claude Code)': ['orchestrator-claude-code', 'claude-opus-5-5'],
     'Chat layer (quickchat)': ['chat-layer', 'opencode-go/deepseek-v4.1-flash'],
     'Implementation delegates (frontier)': ['implementation-frontier', 'claude-opus-5-5'],
@@ -184,9 +186,10 @@ test('migration coverage: every pre-migration role migrated with its model strin
   }
 
   // The two omp-internal modelRoles from the table (plan/designer, smol/tiny) are
-  // configured in omp/agent/config.yml, not dispatched by catalyst; their model
-  // strings must still survive in the migrated set so nothing was lost.
+  // configured in omp/agent/config.yml (pi: subagents in pi/agent/settings.json),
+  // not dispatched by catalyst; their model strings must still survive in the
+  // migrated set so nothing was lost.
   const models = new Set(Object.values(roles).map((r) => r.model));
-  assert.ok(models.has('kimi-code/k3'), 'omp plan/designer model kimi-code/k3 survives');
-  assert.ok(models.has('opencode-go/deepseek-v4.1-flash'), 'omp smol/tiny model deepseek-v4.1-flash survives');
+  assert.ok(models.has('opencode-go/kimi-k3'), 'plan/designer model k3 survives');
+  assert.ok(models.has('opencode-go/deepseek-v4.1-flash'), 'smol/tiny model deepseek-v4.1-flash survives');
 });

@@ -229,7 +229,7 @@ test('the rest of the dispatch result document keeps its shape', () => {
     settled_at_return: false,
     already_running: false,
     existing_wait_pid: null,
-    instruction: 'meta is live and UNWATCHED until you run `herdr agent wait meta --timeout 60000` as a background job of YOUR harness (Claude Code: run_in_background: true). This tool cannot wake you: a wait it spawned would be orphaned and its exit would reach nobody.',
+    instruction: 'meta is live and UNWATCHED until you run `herdr agent wait meta --timeout 60000` as a background job of YOUR harness (Claude Code: run_in_background: true; pi: the bash_background tool). This tool cannot wake you: a wait it spawned would be orphaned and its exit would reach nobody.',
   });
 
   assert.deepEqual(out.document.roster_reconciliation, {

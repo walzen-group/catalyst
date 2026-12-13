@@ -465,3 +465,57 @@ export const HERDR_STALL_STDERR = `${JSON.stringify({
   },
   id: 'cli:agent:prompt',
 })}\n`;
+
+// --- pi (captured live 2026-12-04, pi 1.7.0 with the catalyst footer) --------
+// pi draws its editor between two full-width rules with no prompt marker, and
+// its footer (model line, usage line, extension statuses) below the lower rule.
+
+const PI_RULE = '─'.repeat(119);
+const PI_FOOTER = [
+  'π  deepseek-v4.1-flash · low  /tmp/…/scratchpad/probe   master',
+  '                                                         5h 0% 4h55m · 7d 65% 2d11h · mo 77% 11d19h  0.0%/1.0M  12:27',
+];
+
+function piScreen(editor, { top = PI_RULE, below = PI_FOOTER } = {}) {
+  return [' OK', '', top, ...editor, PI_RULE, ...below].join('\n');
+}
+
+/** A quiet pi editor: one blank line between the rules. */
+export const PI_IDLE = piScreen(['']);
+
+/** A pi editor holding a user's draft. */
+export const PI_DRAFT = piScreen(['half a thought the user was typing']);
+
+/** The same draft after the ghost probe's backspace. */
+export const PI_DRAFT_BACKSPACED = piScreen(['half a thought the user was typin']);
+
+/** A multi-line draft: pi grows the editor one row per line. */
+export const PI_DRAFT_MULTILINE = piScreen(['line one', 'line two', 'line three']);
+
+/** A large bracketed paste parked as a chip in the pi editor. */
+export const PI_PARKED_PASTE = piScreen(['[paste #1 +62 lines]']);
+
+/** A turn in flight: the spinner sits in the top rule as a title segment. */
+export const PI_WORKING = piScreen([''], { top: `── ⠹ Working ${'─'.repeat(105)}` });
+
+/** Settled with a bash_background job running: the footer's status line. */
+export const PI_IDLE_ONE_SHELL = piScreen([''], { below: [...PI_FOOTER, '· 1 shell ·'] });
+
+/** pi's startup banner before the editor draws: no rules at all. */
+export const PI_STARTING = [' ▀▀█  v1.7.0', ' █▀ █ escape interrupt · ctrl+c/ctrl+d clear/exit'].join('\n');
+
+export const PI_WORKING_GET = {
+  status: 0,
+  stdout: `${JSON.stringify({
+    id: 'cli:agent:get',
+    result: {
+      agent: {
+        agent: 'pi',
+        agent_status: 'working',
+        agent_session: { agent: 'pi', kind: 'path', value: '/tmp/catalyst-verify-pi/session.jsonl' },
+        cwd: '/tmp/catalyst-verify-pi',
+        screen_detection_skipped: true,
+      },
+    },
+  })}\n`,
+};

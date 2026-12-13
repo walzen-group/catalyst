@@ -40,7 +40,7 @@ Schema `catalyst-session/1`, JSON.
 | `roles[]` | one entry per front-line session |
 
 Per role: `role` (chat-layer/orchestrator), `agent_name`, `cli`, `model`,
-`thinking`, `model_source` (omp-transcript/claude-transcript/declared/unavailable),
+`thinking`, `model_source` (omp-transcript/pi-transcript/claude-transcript/declared/unavailable),
 `session` ({kind, value}), `transcript`, `tab` ({id, label}), `pane_id`, `cwd`,
 `status`, `title`.
 

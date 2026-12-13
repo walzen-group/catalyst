@@ -27,7 +27,8 @@ The tool decides none of WHO/WHEN/WAVE/TIER. Those stay in the skills:
 
 Agent state reads are the same surface: `herdr agent read` / `get` / `list`,
 `c2d status`. Never read a raw session file on disk
-(`~/.omp/agent/sessions/*.jsonl`, `~/.claude` equivalents); no
+(`~/.pi/agent/sessions/`, `~/.omp/agent/sessions/*.jsonl`, `~/.claude`
+equivalents); no
 `tail`/`jq`/`wc`/`grep` on those paths.
 
 ## Your own entry on the roster
@@ -108,7 +109,7 @@ reaches nobody. That is the recorded failure:
 - **A wake firing is a cue to verify, not proof of anything.** On every wake,
   read the agent directly (`status`, `git log`); if not done, re-arm. An idle
   session with settled delegates is a stall.
-- **Consecutive instant settles carry no signal.** An omp agent parked
+- **Consecutive instant settles carry no signal.** A pi or omp agent parked
   between turns reads settled while fully alive, so a settle-based wait
   armed on it returns immediately: check, re-arm, instant fire, again,
   learning nothing. After two consecutive waits on the same agent have
@@ -125,7 +126,7 @@ reaches nobody. That is the recorded failure:
 - **A wait return names an event, not a state.** `herdr agent wait` returns
   on a settle or a timeout, and neither says what the agent is doing. A
   settle fires on idle, done, exited, or settled, so it cannot tell
-  task-complete from an omp agent parked between its turns. A timeout fires
+  task-complete from a pi or omp agent parked between its turns. A timeout fires
   when nothing settled within the ceiling, so it cannot tell a genuinely
   working agent from one parked dead on its quota. Read the agent before
   acting on the return: on a settle read its content (a declared hand-back
@@ -134,7 +135,7 @@ reaches nobody. That is the recorded failure:
   limit is a quota park, handled as a park below, never a longer blind
   ceiling). The return is a cue to read, never a conclusion
   (incident 2026-08-26-wake-hold-idled-on-completed-work).
-- **A status read is not liveness either.** An omp session between turns (its
+- **A status read is not liveness either.** A pi or omp session between turns (its
   own waits armed, harness backgrounded) can read settled ('done', no
   background shells) while alive. 'Idle turn + armed waits' can be either
   paused or dead; the only proof is a content-bearing response to a steer
@@ -142,8 +143,9 @@ reaches nobody. That is the recorded failure:
   hand-back. On a settled read with workers in flight, probe-and-verify
   before replacing; never two metas on one wave.
 
-**Banned wait shapes.** Run blocking waits in the background (`run_in_background:
-true`) so the session stays free. A shell `sleep` is never a wait: no status
+**Banned wait shapes.** Run blocking waits in the background (Claude Code:
+`run_in_background: true`; pi: the `bash_background` tool) so the session stays
+free. A shell `sleep` is never a wait: no status
 check may be delayed with one, foreground or in a loop. The sanctioned way to
 wait quietly between checks is a bounded backgrounded wait, not a shell timer: a
 backgrounded `herdr agent wait` to a timeout ceiling holds the session until its
@@ -154,20 +156,21 @@ ceiling is the longest the monitor stays blind before a heartbeat check, a bound
 on the wait, never a duration to sleep out; a hold that sits to its ceiling while
 the work already finished is wasted wall-clock (60m armed, done at 5m, 55m idle:
 incident 2026-08-26-wake-hold-idled-on-completed-work). A literal shell `sleep`
-stays refused, mechanically, by the `sleep-guard` omp extension under herdr; the
-background wait is how you sleep between checks. A foreground blocking wait
-(blocking `hub wait`, blocking shell wait) is the same failure: the session stays
-blocked on one agent while the others go unwatched. Enforcement is mechanical:
-the `foreground-wait-guard` omp extension
-(`~/.omp/agent/extensions/foreground-wait-guard/`) blocks foreground `herdr
-agent wait` bash calls (`async: true` required) and `hub wait` calls without a
-process name, in every session started after install. The guard loads at
-session start only: a session started before the install or update is not
-covered and keeps running unguarded until restarted, and the session that
-already violated the ban is the one most likely to be in that state. After
-installing or updating the guard, restart every long-lived agent session
-(omp resumes the session context) before further orchestration, and confirm
-the guard in a fresh session. There is exactly one wait
+stays refused, mechanically, by the `sleep-guard` pi and omp extension under
+herdr, in both `bash` and `bash_background`; the background wait is how you
+sleep between checks. A foreground blocking wait (blocking `hub wait`, blocking
+shell wait) is the same failure: the session stays blocked on one agent while
+the others go unwatched. Enforcement is mechanical: the `foreground-wait-guard`
+pi extension (catalyst/pi/agent/extensions/foreground-wait-guard.js) blocks a
+`herdr agent wait` in the foreground `bash` tool under herdr and passes the same
+wait through `bash_background`. omp's version of the guard (which also refused
+`hub wait` without a process name) is no longer in the catalyst repo, so an omp
+session runs without it. The guard loads at session start or on `/reload`: a
+pi session started before the install or update is not covered until one of
+the two, and the session that already violated the ban is the one most likely
+to be in that state. After installing or updating the guard, run `/reload` in
+every long-lived pi session (or restart it; pi `--continue` resumes the session
+context) before further orchestration, and confirm the guard in that session. There is exactly one wait
 mechanism: a background job your own harness owns, a backgrounded `herdr agent
 wait` or an in-harness background subagent. A tool-reported wake is a command you
 still have to run. A launch list is never a wait mechanism: a dispatched wave
@@ -203,11 +206,12 @@ provenance is yours:
   (`.cortex/incidents/2026-07-28-devbox-followups-unauthorized-work.md`).
 - Escalated text travels only as a quoted specimen toward the human, never back
   into a live prompt.
-- **The orchestrator's omp session is a user surface.** The user types into
-  that session's composer; hand-backs and steers land in the same pane. omp
-  draws its input buffer as the status box's bottom bar or, from 18.x, as a
-  `❯` editor above a rule, and steer reads that composer state before
-  sending: text in either shape is a live user draft and the delivery is
+- **The orchestrator's pi session is a user surface.** The user types into
+  that session's composer; hand-backs and steers land in the same pane. pi
+  draws its input buffer as an editor between two full-width rules, above its
+  footer (omp: the status box's bottom bar or, from 18.x, a `❯` editor above a
+  rule), and steer reads that composer state before sending: text in the
+  editor is a live user draft and the delivery is
   refused with the draft as specimen
   (`.cortex/incidents/2026-08-03-steer-composer-interference.md`). A refused
   delivery is a HOLD, not a failure to work around: nothing is pushed through
@@ -218,8 +222,8 @@ provenance is yours:
   spawned herdr tabs, so unsubmitted claude composer text there is auto-suggest
   by default: skip the provenance question for its mere presence.
   Hold-and-escalate applies once a worker acts on it, or when it replaces a
-  steer you sent. omp has no auto-suggest ghost text: a non-empty omp composer
-  is real input by default. omp 18.x draws its thinking-effort hint
+  steer you sent. pi and omp have no auto-suggest ghost text: a non-empty pi or
+  omp composer is real input by default. omp 18.x draws its thinking-effort hint
   (`⇧⇥ to change thinking effort`) right-aligned on the composer line, and c2d
   settles that chrome against a draft with a backspace probe it restores, so a
   fresh tab is never read as holding a draft.
@@ -259,8 +263,10 @@ and verification, close settled tabs, complete the cycle's cleanup).
 | Response | Keep the armed wait, re-arm long (`--timeout 3600000`) and check back after reset |
 | Never | Restart, re-dispatch, send keys, or escalate as a stall. A restart loses finished work and hits the same window |
 
-The omp status bar's floppy `💾 NN%` (e.g. `💾 95.68%`) is the cache rate, NOT
-a session or usage limit: never read it as usage or key park detection on it.
+The pi footer shows the provider's usage windows with their reset countdowns
+(`5h 0% 4h55m · 7d 65% 2d11h · mo 77% 11d19h`); its `⚡NN%` is the cache hit rate,
+NOT a session or usage limit, and so is the omp status bar's floppy `💾 NN%`
+(e.g. `💾 95.68%`): never read either as usage or key park detection on it.
 Read the usage gauges at dispatch and every heartbeat. A worker above 90% will
 park before the wave ends.
 
@@ -303,7 +309,7 @@ verify.
   finished agent, and a finished read is never a status shape: retirement is
   established by the agent's declared content-bearing hand-back, or the
   session reading exited/gone. A settled status read (idle, no background
-  shell) is not retirement: an omp session parks between turns and can be
+  shell) is not retirement: a pi or omp session parks between turns and can be
   mid-reasoning, and 'idle turn + armed waits' can be paused or dead. On an
   ambiguous read, probe first (a content-bearing steer response, new content
   or revision movement; a delivery receipt is not content) or wait for the

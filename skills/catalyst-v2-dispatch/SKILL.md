@@ -24,7 +24,7 @@ c2d status [--dispatch-id <id> | --agents <a,b,...>]
 | Verb | Semantics |
 |---|---|
 | dispatch | Launch a wave. Each agent verified live in its cwd, on the brief delivered, with settle wake handed back. |
-| steer | Re-prompt one running agent. Reads before sending; a blocked agent is reported with a herdr hint and left for the caller to answer, refuses unattributable composer text (claude) and a live omp composer draft, hands back settle wake. |
+| steer | Re-prompt one running agent. Reads before sending; a blocked agent is reported with a herdr hint and left for the caller to answer, refuses unattributable composer text (claude) and a live omp or pi composer draft, hands back settle wake. |
 | status | Classify a roster: healthy, UNWATCHED, UNBRIEFED META, META QUIESCENT, META RETIRED EARLY. Detection only. |
 
 Input modes: dispatch input is **inline on stdin only**. steer is **inline**
@@ -98,7 +98,8 @@ stdout: exit 0 on success, exit 1 with `{"status":"failed","failures":[...]}`.
 
 **Every verb hands back a wake; no verb runs one.** `wake.command` is the wait
 you owe, and it stays unrun until you run it as a background job of your own
-harness (`run_in_background: true`). Until then the agent is UNWATCHED.
+harness (Claude Code: `run_in_background: true`; pi: the `bash_background`
+tool). Until then the agent is UNWATCHED.
 
 This is structural: the tool is a child of the shell your harness spawned for one
 tool call. A wait it spawned would be reparented to init and exit where nobody
@@ -161,7 +162,7 @@ mid-session traffic and carry no mandate.
 | agents | One or more. Names unique in the call and absent from the live roster. |
 | model | Required on every agent. No default exists. Name the policy-exact model string from `catalyst-v2-model-picking` (e.g. `claude-opus-5-5`), never a generic alias like `opus` that can resolve to a different model after a CLI or provider update. |
 | effort | Optional for `cli: "claude"`, one of low, medium, high. Omitted = CLI default; the 2026-08-01 model policy assigns default effort to claude-opus-5-5 roles. `xhigh`/`max` need `"user_directive": true`. |
-| thinking | Required for `cli: "omp"`. Other CLIs name effort or thinking, one of the two. |
+| thinking | Required for `cli: "omp"` and `cli: "pi"`; pi takes off, minimal, low, medium, high, xhigh or max. Other CLIs name effort or thinking, one of the two. |
 | brief.mode | `spec_pointer` (needs `spec_path` under a `.cortex/` tree) or `inline` (forbids it). Both carry `text`. |
 | focus | Optional, default false. True needs `"user_triggered": true`. |
 | kind | Optional, `worker` (default) or `unit`. A worker needs a meta present in the call or live on the roster; exempt catalyst units (orchestrator, board keeper, test actor/judge) set `unit`. |
@@ -177,9 +178,10 @@ Nothing launches until every rule passes, all failures returned at once: cwds
 exist, spec paths sit under `.cortex/` and exist as files, names are unique and
 free on the roster, model is named, and every worker has a meta present.
 
-An `omp` agent's model must be a `provider/id` selector the live
-`omp models --json` catalog lists; an unknown id is refused with the nearest
-catalog id, and a provider the catalog does not list is skipped.
+An `omp` or `pi` agent's model must be a `provider/id` selector its CLI's
+live catalog lists (`omp models --json`, `pi --list-models`); an unknown id is
+refused with the nearest catalog id, and a provider the catalog does not list is
+skipped. pi lists only providers it holds credentials for.
 
 The worker-needs-meta gate refuses a worker launch unless a meta is in the same
 call or live on the roster. A meta is an agent whose name starts with `meta-` or
@@ -204,8 +206,8 @@ sent.
 
 `brief_delivery.verified`: true (working sample observed), "unknown" (agent
 settled before any sample), false (brief parked or unbriefed signature).
-`brief_delivery.method`: `composer` (claude) or `indirect` (omp, where the check
-is "not visibly parked" plus subject grep).
+`brief_delivery.method`: `composer` (claude) or `indirect` (omp and pi, where
+the check is "not visibly parked" plus subject grep).
 
 `wake` carries `command`, `timeout_ms`, `owed_by: "caller"`,
 `armed_by_tool: false`, `settled_at_return`, and `instruction`. No `armed`, no
@@ -214,7 +216,7 @@ is "not visibly parked" plus subject grep).
 State: `$XDG_STATE_HOME/catalyst-v2-dispatch/` with `delivery/`, `failures/`,
 `wakes/`, `results/` subdirectories.
 `CATALYST_DISPATCH_PROMPT_FORCE=1` overrides the delivery ledger dedup.
-`CATALYST_DISPATCH_OMP_ENTER_ATTEMPTS` bounds omp paste recovery (default 3).
+`CATALYST_DISPATCH_OMP_ENTER_ATTEMPTS` bounds omp and pi paste recovery (default 3).
 `CATALYST_DISPATCH_ROSTER_JSON` reads the roster from a file instead of
 `herdr agent list` (test seam only).
 
@@ -235,6 +237,12 @@ delivery whose screen shows a chip the detector does not match means the
 detector is stale: the delivery has not failed, so update the match before you
 treat it as lost. Incident 2026-09-06-c2d-multiline-attachment-chip established
 this rule, after omp 18.1.4 started rendering the brief as an attachment card.
+
+pi draws its editor between two full-width rules with no prompt marker, its
+footer below the lower rule, and a large paste as a `[paste #N +M lines]` chip
+(captured 2026-12-04, pi 1.7.0). After a pi upgrade, capture an idle editor, a
+draft and a parked paste, and check that `piComposerText` returns an empty
+string, the draft, and the chip, and that `hasOmpParkedChip` matches the chip.
 
 A Claude Code upgrade can change the trust prompt's wording or option order, and
 the composer render, so after upgrading claude re-capture a gated startup screen
