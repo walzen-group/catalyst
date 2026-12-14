@@ -101,12 +101,10 @@
     // meta-agent's instruction-repair loop edits skills live for both harnesses;
     // staged under ~/nix/catalyst, not on ~/.claude/skills, so that volume stays writable.
     // Mirrors the host ~/nix/catalyst layout, so paths match host and container.
-    // API keys, one file per service (.neuralwatt.env holds NEURALWATT_API_KEY, read
-    // by the neuralwatt provider in catalyst/omp/agent/models.yml). Read-only and from
-    // the home dir, not NIX_REPO: a secret stays out of this repo. Docker aborts on a
-    // missing bind source, so the dir must exist: modules/home/secrets.nix creates it
-    // on WSL hosts, glaive by hand. Windows leaves HOME empty: comment this mount out
-    // there (and with it the neuralwatt provider).
+    // API keys, one file per service. Read-only and from the home dir so secrets
+    // stay out of this repo. Docker aborts on a missing bind source, so the dir
+    // must exist: modules/home/secrets.nix creates it on WSL hosts, glaive by
+    // hand. Windows leaves HOME empty: comment this mount out there.
     "source=${localEnv:HOME}/.secrets,target=/home/vscode/.secrets,type=bind,readonly",
     "source=${localEnv:CATALYST_REPO}/skills,target=/home/vscode/nix/catalyst/skills,type=bind",
     // omp config seed, entry by entry, not the whole catalyst/omp dir: on a host

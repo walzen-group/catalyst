@@ -23,7 +23,7 @@ function catalog(entries, ok = true) {
 const CATALOG = catalog([
   { provider: 'opencode-go', id: 'deepseek-v4.1-flash' },
   { provider: 'opencode-go', id: 'deepseek-v4-pro' },
-  { provider: 'neuralwatt', id: 'deepseek-v4-flash' },
+  { provider: 'other-provider', id: 'deepseek-v4-flash' },
 ]);
 
 const realCwd = mkdtempSync(join(tmpdir(), 'catalyst-preflight-'));

@@ -5,6 +5,7 @@
   "defaultThinkingLevel": "high",
   "hideThinkingBlock": true,
   "quietStartup": false,
+  "showHardwareCursor": true,
   "tuiMode": "regular",
   "packages": [
     "~/nix/catalyst/pi/agent",

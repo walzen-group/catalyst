@@ -1,11 +1,11 @@
-// Provider usage for the status line: the quota windows (or daily totals) of the active
-// model's provider, published on pi's event bus for footer.js to draw as its usage
-// segment. pi has no usage reporting of its own, so this replaces omp's built-in `usage`
-// segment and the kimi-usage and neuralwatt-usage widgets.
+// Provider usage for the status line: the quota windows of the active model's
+// provider, published on pi's event bus for footer.js to draw as its usage
+// segment. pi has no usage reporting of its own, so this replaces omp's built-in
+// `usage` segment and the kimi-usage widget.
 //
-// Covered providers: opencode-go, openai-codex, kimi-coding, neuralwatt. Credentials
-// come from ctx.modelRegistry.getProviderAuth, so pi resolves logins, OAuth refresh, and
-// the neuralwatt `!command` key from models.json; no credential path lives here.
+// Covered providers: opencode-go, openai-codex, kimi-coding. Credentials come
+// from ctx.modelRegistry.getProviderAuth, so pi resolves logins and OAuth
+// refresh; no credential path lives here.
 //
 // Event: "catalyst:usage" carries { provider, windows: [{ label, pct, resetAt }] } or
 // { provider, text }, or null when the active provider has no usage to show.
@@ -140,26 +140,10 @@ async function kimiCoding(auth) {
 	return windows.length ? { windows } : null;
 }
 
-// GET /v1/usage/energy: today's request count and energy, the nw-usage script's output.
-async function neuralwatt(auth) {
-	if (!auth.apiKey) return null;
-	const base = (process.env.NEURALWATT_BASE_URL || "https://api.neuralwatt.com/v1").replace(/\/+$/, "");
-	const data = await getJson(`${base}/usage/energy`, { Authorization: `Bearer ${auth.apiKey}` });
-	const today = Array.isArray(data?.daily) ? data.daily[0] : undefined;
-	if (!today) return null;
-	const parts = [];
-	const requests = num(today.requests);
-	if (requests !== undefined) parts.push(`↗${requests}`);
-	const kwh = num(today.energy_kwh);
-	if (kwh !== undefined) parts.push(`⚡${Math.round(kwh * 1000)}Wh`);
-	return parts.length ? { text: parts.join(" ") } : null;
-}
-
 const FETCHERS = {
 	"opencode-go": opencodeGo,
 	"openai-codex": openaiCodex,
 	"kimi-coding": kimiCoding,
-	neuralwatt,
 };
 
 export default function usage(pi) {

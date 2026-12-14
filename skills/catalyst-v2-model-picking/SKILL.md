@@ -154,9 +154,3 @@ demonstrably can't reach the bar after retries.
 3. Update `models.yaml` and the summary table above in the same change.
    `models.yaml` is the machine truth the test runner reads; this file stays the
    human authority, and the two agree.
-
-## Inactive capacity
-
-pi/agent/models.json (and omp/agent/models.yml for omp) holds the neuralwatt
-provider catalog, kept but unused: no key on the hosts. Available only if a key
-returns to ~/.secrets.
