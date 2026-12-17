@@ -4,7 +4,8 @@
     "local-mlx": {
       "baseUrl": "http://127.0.0.1:8080/v1",
       "api": "openai-completions",
-      "apiKey": "local",
+      "apiKey": "!. $HOME/.secrets/.omlx.env 2>/dev/null && printf %s \"$OMLX_API_KEY\"",
+      "authHeader": true,
       "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": true },
       "models": [
         {
