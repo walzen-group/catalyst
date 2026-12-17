@@ -7,7 +7,7 @@ symbolPreset: unicode
 theme:
   dark: titanium
   light: light
-setupVersion: 1
+setupVersion: 3
 modelRoles:
   plan: opencode-go/deepseek-v4.1-flash:max
   designer: opencode-go/deepseek-v4.1-flash:max
