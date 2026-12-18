@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Catalyst host bootstrap for systems WITHOUT a nix-based workflow. On nix hosts the
-# flake integrates catalyst declaratively (it links the skills, sources omphu/pihu, and puts
+# flake integrates catalyst declaratively (it links the skills, sources omphu, and puts
 # the tools on PATH from the catalyst submodule), so this script is not used there. Run
 # it once after cloning catalyst on a plain host; safe to re-run. See the nix repo's
 # docs/concepts/catalyst-separation.md.
@@ -37,9 +37,9 @@ done
 [ -x "$skills_src/catalyst-v2-curator/c2m" ] && ln -sfn "$skills_src/catalyst-v2-curator/c2m" "$localbin/c2m"
 [ -x "$skills_src/catalyst-v2-session-save-resume/c2r" ] && ln -sfn "$skills_src/catalyst-v2-session-save-resume/c2r" "$localbin/c2r"
 
-# omphu and pihu into the shell rc. Non-nix shells are unmanaged, so append a guarded source
+# omphu into the shell rc. Non-nix shells are unmanaged, so append a guarded source
 # line per wrapper (idempotent via the marker comment) rather than relying on a drop-in dir.
-for _w in omphu pihu; do
+for _w in omphu; do
   _src="$CATALYST_REPO/devcontainers/coding/$_w.zsh"
   for _rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
     [ -f "$_rc" ] || continue
@@ -48,4 +48,4 @@ for _w in omphu pihu; do
   done
 done
 
-echo "catalyst bootstrap: skills -> $claude_skills and $agents_skills, c2d/c2m/c2r -> $localbin, omphu/pihu -> shell rc"
+echo "catalyst bootstrap: skills -> $claude_skills and $agents_skills, c2d/c2m/c2r -> $localbin, omphu -> shell rc"

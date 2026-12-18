@@ -3,6 +3,10 @@
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
   "defaultThinkingLevel": "high",
+  "modelThinkingLevels": {
+    "local-mlx/qwen4-35b-a3b": "xhigh",
+    "vava-basalt/qwen4-35b-a3b": "xhigh"
+  },
   "hideThinkingBlock": true,
   "quietStartup": false,
   "showHardwareCursor": true,
@@ -10,6 +14,7 @@
   "packages": [
     "~/nix/catalyst/pi/agent",
     "npm:pi-subagents@0.90.0",
+    "npm:pi-output-styles@0.3.5",
     "npm:pi-btw-cc@0.2.0",
     "npm:pi-web-access@0.48.0",
     "git:github.com/obra/superpowers@v7.0.2"

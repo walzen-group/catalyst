@@ -155,10 +155,8 @@ EOF
 # omp is the real binary. The function body is one shared snippet (omphu.zsh, at
 # /opt/devcontainer in the container), which the flake's zsh init also sources on the
 # nix host, so the two never drift. Silent noop when omp is absent.
-# pihu is the same for pi (pihu.zsh).
 for _rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
   cat /opt/devcontainer/omphu.zsh >>"$_rc"
-  cat /opt/devcontainer/pihu.zsh >>"$_rc"
 done
 
 # An earlier template's bind mount could leave a root-owned empty dir at this path,
