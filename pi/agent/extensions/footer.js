@@ -228,7 +228,8 @@ export default function footer(pi) {
 					const window = usageNow?.contextWindow ?? ctx.model?.contextWindow ?? 0;
 					if (!window) return "";
 					const pct = usageNow?.percent;
-					const text = `${pct == null ? "?" : pct.toFixed(1)}%/${fmtTokens(window)}`;
+					const tokens = usageNow?.tokens;
+					const text = `${tokens == null ? "?" : fmtTokens(tokens)}/${fmtTokens(window)}`;
 					const color = pct == null ? "dim" : gauge(pct, 90);
 					return theme.fg(color, text);
 				},
