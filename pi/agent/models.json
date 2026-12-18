@@ -26,6 +26,32 @@
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         }
       ]
+    },
+    "vava-basalt": {
+      "baseUrl": "http://100.64.179.245:8090/v1",
+      "api": "openai-completions",
+      "apiKey": "!. $HOME/.secrets/.vava-basalt.env 2>/dev/null && printf %s \"$VAVA_BASALT_API_KEY\"",
+      "authHeader": true,
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": true },
+      "models": [
+        {
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4-35B-A3B-VAVA-Basalt",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": ["text", "image"],
+          "contextWindow": 512000,
+          "maxTokens": 32768,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
     }
   }
 }
